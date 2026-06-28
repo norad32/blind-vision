@@ -20,8 +20,10 @@ public sealed class AppWindow : IDisposable
     private Controller? _controller;
     private readonly State _state;
     private readonly LogPanelState _logPanelState;
+    private readonly FilesPanelState _filesPanelState;
     private readonly MainPanel _mainPanel;
     private readonly LogPanel _logPanel;
+    private readonly FilesPanel _filesPanel;
     private readonly ILogger _log;
     private readonly string _configPath;
 
@@ -30,6 +32,7 @@ public sealed class AppWindow : IDisposable
         _log = Logger.Get(typeof(AppWindow));
         _state = State.Load();
         _logPanelState = new LogPanelState();
+        _filesPanelState = new FilesPanelState();
 
         _configPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -50,7 +53,8 @@ public sealed class AppWindow : IDisposable
         _window.Closing += OnClosing;
         _window.Resize += OnResize;
 
-        _mainPanel = new MainPanel(_logPanelState, () => _window.Close());
+        _mainPanel = new MainPanel();
+        _filesPanel = new FilesPanel(_filesPanelState);
         _logPanel = new LogPanel(_logPanelState);
 
         LoadState(_configPath);
@@ -117,7 +121,8 @@ public sealed class AppWindow : IDisposable
 
         ImGui.End();
 
-    s    _logPanel.Draw();
+        _filesPanel.Draw();
+        _logPanel.Draw();
         _controller!.Render();
     }
 
