@@ -21,9 +21,12 @@ public sealed class AppWindow : IDisposable
     private readonly State _state;
     private readonly LogPanelState _logPanelState;
     private readonly FilesPanelState _filesPanelState;
+    private readonly AudioAnalyzerPanelState _audioAnalyzerPanelState;
     private readonly MainPanel _mainPanel;
     private readonly LogPanel _logPanel;
     private readonly FilesPanel _filesPanel;
+
+    private readonly AudioAnalyzerPanel _audioAnalyzerPanel;
     private readonly ILogger _log;
     private readonly string _configPath;
 
@@ -33,6 +36,7 @@ public sealed class AppWindow : IDisposable
         _state = State.Load();
         _logPanelState = new LogPanelState();
         _filesPanelState = new FilesPanelState();
+        _audioAnalyzerPanelState = new AudioAnalyzerPanelState();
 
         _configPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -55,7 +59,12 @@ public sealed class AppWindow : IDisposable
 
         _mainPanel = new MainPanel();
         _filesPanel = new FilesPanel(_filesPanelState);
+        _audioAnalyzerPanel = new AudioAnalyzerPanel(_audioAnalyzerPanelState);
         _logPanel = new LogPanel(_logPanelState);
+
+
+        _filesPanelState.FileSelected += path =>
+            _ = _audioAnalyzerPanel.LoadFileAsync(path);
 
         LoadState(_configPath);
     }
@@ -121,7 +130,15 @@ public sealed class AppWindow : IDisposable
 
         ImGui.End();
 
+        var workPos = viewport.WorkPos;
+        var workSize = viewport.WorkSize;
+        var panelWidth = workSize.X * 0.25f;
+        var remainingWidth = workSize.X - panelWidth;
+        var halfHeight = workSize.Y / 2f;
         _filesPanel.Draw();
+        _audioAnalyzerPanel.Draw(
+            new Vector2(workPos.X + panelWidth, workPos.Y),
+            new Vector2(remainingWidth, halfHeight));
         _logPanel.Draw();
         _controller!.Render();
     }

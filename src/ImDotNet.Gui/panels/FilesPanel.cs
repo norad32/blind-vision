@@ -10,6 +10,9 @@ public sealed class FilesPanelState
     public bool AutoScroll = true;
     public string? CurrentFolder = null;
     public List<string> VideoFiles = new();
+    public int SelectedIndex = -1;
+    public event Action<string>? FileSelected;
+    public void SelectFile(string path) => FileSelected?.Invoke(path);
 }
 
 public sealed class FilesPanel
@@ -87,10 +90,15 @@ public sealed class FilesPanel
                 var fileName = Path.GetFileName(file);
 
                 ImGui.PushID(i);
-                if (ImGui.Selectable(fileName, false))
+
+                bool isSelected = _state.SelectedIndex == i;
+                if (ImGui.Selectable(fileName, isSelected))
                 {
+                    _state.SelectedIndex = i;
                     _log.Information("Selected video: {File}", file);
+                    _state.SelectFile(file);
                 }
+
                 ImGui.PopID();
 
                 if (ImGui.IsItemHovered())
@@ -150,7 +158,6 @@ public sealed class FilesPanel
         {
             ImGui.Spacing();
 
-            // Navigation bar
             if (ImGui.Button("^ Up##browser"))
             {
                 var parent = Directory.GetParent(_currentBrowsePath)?.FullName;
@@ -190,7 +197,6 @@ public sealed class FilesPanel
 
         ImGui.Spacing();
 
-        // Quick access
         ImGui.Text("Quick Access:");
         ImGui.Columns(2, "##quickaccess", false);
 
@@ -274,6 +280,7 @@ public sealed class FilesPanel
         {
             _state.CurrentFolder = folderPath;
             _state.VideoFiles.Clear();
+            _state.SelectedIndex = -1;
 
             var files = Directory.GetFiles(folderPath, "*.*", SearchOption.AllDirectories)
                 .Where(f => VIDEO_EXTENSIONS.Contains(Path.GetExtension(f).ToLowerInvariant()))
